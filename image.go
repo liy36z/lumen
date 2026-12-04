@@ -92,6 +92,34 @@ func FromImage(src image.Image) *Image {
 	return im
 }
 
+// cropByRatios 按比例裁剪，语义与 Pipeline 的 CropUpper/CropRight 完全一致：
+// 两者都大于 0 才生效，否则返回原图。
+//
+// 单独抽出来是为了让调试导出（CropImage / CropFile）与真实推理走同一条路径，
+// 避免两边规则漂移。
+func (im *Image) cropByRatios(upper, right float64) *Image {
+	if upper <= 0 || right <= 0 {
+		return im
+	}
+	return im.CropRect(0, int(float64(im.H)*upper), int(float64(im.W)*right), im.H)
+}
+
+// ToImage 把 RGB 位图转回标准库图片，便于编码保存或交给其他库。
+func (im *Image) ToImage() image.Image {
+	out := image.NewRGBA(image.Rect(0, 0, im.W, im.H))
+	for y := 0; y < im.H; y++ {
+		for x := 0; x < im.W; x++ {
+			i := (y*im.W + x) * 3
+			j := y*out.Stride + x*4
+			out.Pix[j] = im.Pix[i]
+			out.Pix[j+1] = im.Pix[i+1]
+			out.Pix[j+2] = im.Pix[i+2]
+			out.Pix[j+3] = 0xFF
+		}
+	}
+	return out
+}
+
 // CropRect 按半开区间裁剪，语义与 PIL 的 img.crop((left, upper, right, lower)) 一致。
 // 超出边界的部分用黑色填充（PIL 行为）。
 func (im *Image) CropRect(left, upper, right, lower int) *Image {

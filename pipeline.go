@@ -63,11 +63,8 @@ func (p *Pipeline) Run(src *Image) (*Result, error) {
 	}
 
 	// 1. 裁剪：PIL 语义 img[int(h*upper):, :int(w*right)]（半开区间）
-	crop := src
-	if p.CropUpper > 0 && p.CropRight > 0 {
-		crop = src.CropRect(0, int(float64(src.H)*p.CropUpper),
-			int(float64(src.W)*p.CropRight), src.H)
-	}
+	// 与 CropImage/CropFile 共用同一实现，保证调试导出的就是模型看到的画面。
+	crop := src.cropByRatios(p.CropUpper, p.CropRight)
 	if crop.W <= 0 || crop.H <= 0 {
 		return &Result{}, nil
 	}

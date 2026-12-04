@@ -166,6 +166,27 @@ opts := &lumen.Options{
 eng, _ := ort.New(ort.Config{DetModel: det, RecModel: rec, Options: opts})
 ```
 
+### 调试：导出实际裁剪区域
+
+调 `Crop` 比例时，看导出的图比反复猜快得多：
+
+```go
+lumen.CropFile("photo.jpg", "crop.png", &lumen.Crop{Upper: 0.55, Right: 0.60})
+```
+
+导出的就是**送进检测模型的画面**——`CropImage` 与推理共用同一个 `cropByRatios`，
+连 JPEG 的 libjpeg 对齐上采样都走同一条路径，所以看到的和模型看到的完全一致。
+
+已经有 `image.Image` 时用 `CropImage`：
+
+```go
+cropped := lumen.CropImage(img, opts.Crop)
+lumen.SavePNG("crop.png", cropped)
+```
+
+核对方法：导出的图上没有的文本，识别结果里也不该出现；反之如果目标文字被切掉了一半，
+说明 `Upper` 或 `Right` 给小了。
+
 ### 处理内存里的图片
 
 ```go
@@ -230,6 +251,10 @@ fmt.Println(res.Texts, res.Boxes, res.Scores)
 | `Pipeline` | `Det`、`Rec`、`CropUpper`、`CropRight`、`DetLimitSideLen`、`DetLimitType` |
 | `Result` | `Texts`、`Boxes`、`Scores` |
 | `Image` / `FromImage` / `DecodeImage` | RGB 位图与解码入口 |
+| `(*Image).ToImage()` | RGB 位图转回 `image.Image` |
+| `CropImage(img, c)` | 按比例裁剪并返回 `image.Image`，与推理同一路径 |
+| `CropFile(src, dst, c)` | 读文件 → 裁剪 → 写 PNG，调参用 |
+| `SavePNG(path, img)` | 无损写出图片 |
 | `DefaultDetLimitSideLen` / `DefaultDetLimitType` | 检测缩放默认值（64 / `min`） |
 
 `Recognize` 返回的行与检测到的文本框**一一对应**，置信度过低而解不出文字的框会得到空文本。
