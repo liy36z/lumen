@@ -92,20 +92,26 @@ func FromImage(src image.Image) *Image {
 	return im
 }
 
-// cropByRatios 按比例裁剪，语义与 Pipeline 的 CropUpper/CropRight 完全一致：
-// 两者都大于 0 才生效，否则返回原图。
+// cropBy 按 Cropper 裁剪，nil、空矩形或整图都返回原图。
 //
-// 单独抽出来是为了让调试导出（CropImage / CropFile）与真实推理走同一条路径，
-// 避免两边规则漂移。
-func (im *Image) cropByRatios(upper, right float64) *Image {
-	if upper <= 0 || right <= 0 {
+// 单独抽出来是为了让调试导出（CropImage / CropFile / DrawLines）与真实推理
+// 走同一条路径，避免两边规则漂移。
+func (im *Image) cropBy(c Cropper) *Image {
+	if c == nil {
 		return im
 	}
-	return im.CropRect(0, int(float64(im.H)*upper), int(float64(im.W)*right), im.H)
+	r := c.Rect(im.W, im.H).Intersect(image.Rect(0, 0, im.W, im.H))
+	if r.Empty() || r == image.Rect(0, 0, im.W, im.H) {
+		return im
+	}
+	return im.CropRect(r.Min.X, r.Min.Y, r.Max.X, r.Max.Y)
 }
 
 // ToImage 把 RGB 位图转回标准库图片，便于编码保存或交给其他库。
-func (im *Image) ToImage() image.Image {
+func (im *Image) ToImage() image.Image { return im.toRGBA() }
+
+// toRGBA 转成 *image.RGBA，画框等需要直接写像素的场景用它。
+func (im *Image) toRGBA() *image.RGBA {
 	out := image.NewRGBA(image.Rect(0, 0, im.W, im.H))
 	for y := 0; y < im.H; y++ {
 		for x := 0; x < im.W; x++ {

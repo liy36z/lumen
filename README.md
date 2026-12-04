@@ -187,6 +187,38 @@ lumen.SavePNG("crop.png", cropped)
 核对方法：导出的图上没有的文本，识别结果里也不该出现；反之如果目标文字被切掉了一半，
 说明 `Upper` 或 `Right` 给小了。
 
+### 自定义裁剪规则
+
+`Options.Crop` 收的是 `Cropper` 接口，除了按比例的 `Crop`，也可以直接给一个函数，
+换规则不用改库代码：
+
+```go
+opts := &lumen.Options{
+	Crop: lumen.CropFunc(func(w, h int) image.Rectangle {
+		return image.Rect(w/4, h/4, w*3/4, h*3/4) // 只看画面中间
+	}),
+}
+```
+
+`Rect` 返回空矩形表示整图；超出图片范围的部分会被自动夹住，不会 panic。
+
+### 把检测框画回原图
+
+```go
+lines, _ := eng.RecognizeFile("photo.jpg")
+lumen.DrawLinesFile("photo.jpg", "boxes.png", lines, opts.Crop)
+```
+
+**第三个参数必须传识别时用的同一个 `Crop`**：`Line.Box` 是裁剪图坐标，
+`DrawLines` 会按它把框平移回原图。传错或漏传，框会整体错位。
+
+已经有 `image.Image` 时用 `DrawLines`：
+
+```go
+marked := lumen.DrawLines(img, lines, opts.Crop)
+lumen.SavePNG("boxes.png", marked)
+```
+
 ### 处理内存里的图片
 
 ```go
@@ -239,7 +271,9 @@ fmt.Println(res.Texts, res.Boxes, res.Scores)
 | --- | --- |
 | `Line` | `Text` 文本、`Box` 四点框、`Score` CTC 平均置信度 |
 | `Box` | `[4][2]float64` 的别名，顺序为左上、右上、右下、左下 |
-| `Crop` | `Upper` / `Right` 两个裁剪比例 |
+| `Cropper` | 裁剪规则接口，`Rect(w, h) image.Rectangle` |
+| `Crop` | 按 `Upper` / `Right` 比例裁剪，实现 `Cropper` |
+| `CropFunc` | 任意裁剪规则，实现 `Cropper` |
 | `Options` | `Crop`、`DetLimitSideLen`、`DetLimitType`；零值即整图识别 |
 | `NewRecognizer(inf, opts)` | 用自定义后端构造识别器 |
 | `(*Recognizer).Recognize(img)` | 识别 `image.Image`，返回 `[]Line` |
@@ -254,6 +288,8 @@ fmt.Println(res.Texts, res.Boxes, res.Scores)
 | `(*Image).ToImage()` | RGB 位图转回 `image.Image` |
 | `CropImage(img, c)` | 按比例裁剪并返回 `image.Image`，与推理同一路径 |
 | `CropFile(src, dst, c)` | 读文件 → 裁剪 → 写 PNG，调参用 |
+| `DrawLines(img, lines, c)` | 把检测框画回原图，按 `c` 平移坐标 |
+| `DrawLinesFile(src, dst, lines, c)` | 读文件 → 画框 → 写 PNG |
 | `SavePNG(path, img)` | 无损写出图片 |
 | `DefaultDetLimitSideLen` / `DefaultDetLimitType` | 检测缩放默认值（64 / `min`） |
 

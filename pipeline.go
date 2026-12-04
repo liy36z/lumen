@@ -25,16 +25,14 @@ type Inferencer interface {
 
 // Pipeline 组合检测与识别。
 //
-// 裁剪的零值语义是「不裁剪」，即整图识别。水印通常位于画面左下角，
-// 调用方按需传 CropUpper/CropRight（例如 0.55 / 0.60）。
+// 裁剪由 Crop 决定，零值（nil）表示整图识别。水印通常位于画面左下角，
+// 调用方按需传 &Crop{Upper: 0.55, Right: 0.60}，或用 CropFunc 自定义规则。
 type Pipeline struct {
 	Det Inferencer
 	Rec Inferencer
 
-	// CropUpper 是裁剪下边界的纵向比例（0 表示不裁），CropRight 是右边界的横向比例。
-	// 两者必须同时大于 0 才生效，否则整图参与检测。
-	CropUpper float64
-	CropRight float64
+	// Crop 决定参与检测的区域，nil 表示整图。
+	Crop Cropper
 
 	// DetLimitSideLen / DetLimitType 控制检测前的缩放，零值取默认值。
 	DetLimitSideLen int
@@ -62,9 +60,9 @@ func (p *Pipeline) Run(src *Image) (*Result, error) {
 		limitType = DefaultDetLimitType
 	}
 
-	// 1. 裁剪：PIL 语义 img[int(h*upper):, :int(w*right)]（半开区间）
-	// 与 CropImage/CropFile 共用同一实现，保证调试导出的就是模型看到的画面。
-	crop := src.cropByRatios(p.CropUpper, p.CropRight)
+	// 1. 裁剪：规则由 Crop 决定，与 CropImage/CropFile/DrawLines 共用同一实现，
+	// 保证调试导出的就是模型看到的画面。
+	crop := src.cropBy(p.Crop)
 	if crop.W <= 0 || crop.H <= 0 {
 		return &Result{}, nil
 	}
