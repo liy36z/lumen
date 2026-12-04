@@ -400,12 +400,16 @@ PATH 里没有 gcc，或装完没重开终端。用 `gcc --version` 确认。
 先看 `Score` 与文本框数量：框都没有说明检测阈值不适用（图片过小、对比度过低）；
 有框但文本为空说明识别置信度太低。可以用 `Pipeline().Run()` 看中间产物。
 
-## 第三方组件与许可
+## 许可
 
-| 组件 | 来源 | 许可 |
+本项目代码采用 [Apache License 2.0](LICENSE)，Copyright 2026 liy36z。
+
+仓库里随包分发的二进制资产**不适用**该许可，各自遵循：
+
+| 组件 | 许可 | 版权 |
 | --- | --- | --- |
-| PP-OCRv4 模型 | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | Apache-2.0 |
-| ONNX Runtime | [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) | MIT |
-| onnxruntime_go | [yalue/onnxruntime_go](https://github.com/yalue/onnxruntime_go) | MIT |
+| `models/det.onnx`、`models/rec.onnx`（PP-OCRv4） | Apache-2.0 | PaddlePaddle Authors |
+| `third_party/onnxruntime/**`（ONNX Runtime 1.29.0） | MIT | Microsoft Corporation |
 
-本仓库随包分发了前两项的二进制文件。若再分发，请保留对应的许可与版权声明。
+完整声明见 [NOTICE](NOTICE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+再分发时请保留这些文件。
