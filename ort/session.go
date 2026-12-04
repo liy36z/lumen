@@ -46,16 +46,13 @@ func SharedLibPath(dir string) string {
 
 // DefaultSharedLibDir 按以下顺序查找 onnxruntime 动态库目录：
 //
-//  1. 环境变量 LUMEN_ORT_DIR（兼容旧的 PICRENAME_ORT_DIR）
+//  1. 环境变量 LUMEN_ORT_DIR
 //  2. exe 同级目录（动态库直接放在 exe 旁边）
 //  3. exe 同级与工作目录逐级向上的 third_party/onnxruntime/<os>
 //
 // 找不到时返回空串。
 func DefaultSharedLibDir() string {
 	if dir := os.Getenv("LUMEN_ORT_DIR"); dir != "" {
-		return dir
-	}
-	if dir := os.Getenv("PICRENAME_ORT_DIR"); dir != "" {
 		return dir
 	}
 

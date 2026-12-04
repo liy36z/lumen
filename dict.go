@@ -1,4 +1,4 @@
-// 代码由 .scratch/gen_dict.py 从 PP-OCRv4_mobile_rec/inference.yml 生成，请勿手改。
+// 字符表由 PP-OCRv4_mobile_rec 的 inference.yml 生成，请勿手改。
 
 package lumen
 

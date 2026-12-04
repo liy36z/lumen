@@ -25,8 +25,9 @@ const (
 	dbMinSize       = 3
 )
 
-// DetBoxes 复刻 boxes_from_bitmap，返回 int16 语义的四边形（以 float64 承载整数值）。
-// pred 是 det 输出 [h*w] 的 float32 概率图；destW/destH 是裁剪后原图尺寸（1200×597）。
+// DetBoxes 复刻 boxes_from_bitmap，返回整数坐标的四边形（以 float64 承载）。
+// pred 是 det 输出 [h*w] 的 float32 概率图；destW/destH 是缩放前的裁剪图尺寸，
+// 返回值已按 dest/size 映射回该坐标系。
 func DetBoxes(pred []float32, w, h, destW, destH int) [][4]Pt {
 	mask := make([]uint8, w*h)
 	for i, v := range pred {

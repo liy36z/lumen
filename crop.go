@@ -1,10 +1,10 @@
 // 透视裁剪：复刻 PaddleX / PaddleOCR 的 CropByPolys.get_rotate_crop_image
 // （cv2.getPerspectiveTransform + cv2.warpPerspective(INTER_CUBIC, BORDER_REPLICATE)）。
 //
-// 三个函数分别对应 OpenCV 4.x 的三块实现，参考 /tmp/imgwarp.cpp：
+// 三个函数分别对应 OpenCV 4.x 的三块实现：
 //   - getPerspectiveTransform  → cv::getPerspectiveTransform(Point2f*,Point2f*,DECOMP_LU)
 //   - warpPerspectiveCubic     → cv::warpPerspective(..., INTER_CUBIC, BORDER_REPLICATE)
-//   - RotateCropImage          → crop_image_regions.py:165-208
+//   - RotateCropImage          → PaddleX CropByPolys.get_rotate_crop_image
 //
 // ── 精度笔记（都是实测/逐句核对得到的结论，不要"顺手优化"）────────────────
 //

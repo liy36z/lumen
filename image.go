@@ -11,7 +11,7 @@ import (
 	"os"
 )
 
-// Image 是 RGB 三通道位图（每像素 3 字节），与 Python 侧 PIL 的通道序一致。
+// Image 是 RGB 三通道位图（每像素 3 字节，行主序），与 PIL 的通道序一致。
 type Image struct {
 	W, H int
 	Pix  []uint8 // 长度 W*H*3

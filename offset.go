@@ -5,13 +5,13 @@
 //	offset.AddPath(box, JT_ROUND, ET_CLOSEDPOLYGON)
 //	offset.Execute(distance)          // distance = area * ratio / arcLength > 0
 //
-// 本文件逐句移植 .scratch/ocvsrc/clipper642.cpp 的
+// 本文件逐句移植 Clipper 6.4.2 的 clipper.cpp：
 //
 //	AddPath(3811) / FixOrientations(3861) / DoOffset(3958) / OffsetPoint(4131)
 //	/ DoRound(4196) / GetUnitNormal(3769) / Round(136) / Area(391)
 //	/ Clipper::FixupOutPolygon(3143)
 //
-// 并在 .scratch/clipper_parity.py 上与 pyclipper 大样本对拍到 0 差异。
+// 已与 pyclipper 在大量随机轮廓上对拍，输出零差异。
 //
 // 关键坑：
 //  1. pyclipper 把 Python float 用 C 强转成整数 → 必须 math.Trunc（不是 round）。

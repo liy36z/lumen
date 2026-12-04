@@ -53,7 +53,9 @@ func RecResizeNormImg(img *Image, maxWhRatio float64) ([]float32, int) {
 	return out, imgW
 }
 
-// RecGroupOrder 复刻 onnx_full.py 的分组：按 crop 的 w/h 升序，每 6 个一组。
+// RecGroupOrder 返回识别批次的分组：按宽高比升序排列后每 6 张一组。
+//
+// 同组内要 padding 到同一宽度才能拼成一个张量，宽高比接近的图 padding 浪费最少。
 func RecGroupOrder(imgW, imgH []int) [][]int {
 	idx := make([]int, len(imgW))
 	for i := range idx {

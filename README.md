@@ -312,7 +312,7 @@ fmt.Println(res.Texts, res.Boxes, res.Scores)
 
 `Config.RuntimeLib` 留空时，按以下顺序找目录：
 
-1. 环境变量 `LUMEN_ORT_DIR`（兼容旧名 `PICRENAME_ORT_DIR`）
+1. 环境变量 `LUMEN_ORT_DIR`
 2. 可执行文件同级目录
 3. 可执行文件同级、以及工作目录逐级向上的 `third_party/onnxruntime/<os>`
 

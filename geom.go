@@ -6,7 +6,7 @@
 //
 //  1. cv::minAreaRect 走的是 convexHull(clockwise=false, returnPoints=true) +
 //     rotatingCalipers(CALIPERS_MINAREARECT)，**不是**暴力枚举最小外接矩形。
-//     实测暴力枚举在 5091 个真实轮廓上有 452 个 box 不一致（.scratch/mar_probe.py），
+//     实测暴力枚举在 5091 个真实轮廓上有 452 个 box 不一致，
 //     所以这里必须忠实移植 rotatingCalipers。
 //
 //  2. convexHull 的输出顺序影响结果：rotatingCalipers 用严格 `<`/`>` 找
@@ -23,8 +23,7 @@
 //     angle 还有 `box.angle*180` 这一次 float 截断（少截断一次会差 ~7e-6 度）。
 //     boxPoints 的每一步也都是 float32 运算。
 //
-// 对拍结论（.scratch/rc410.py，25091 例 = 真实轮廓 + 随机点集）：
-// hull_diff=0 rect_diff=0 box_diff=0。
+// 对拍结论（25091 例 = 真实轮廓 + 随机点集）：hull_diff=0 rect_diff=0 box_diff=0。
 package lumen
 
 import (

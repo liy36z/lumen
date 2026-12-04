@@ -1,7 +1,6 @@
-// PP-OCRv4 推理管线：det → sort → crop → rec。
+// PP-OCRv4 推理管线：裁剪 → 检测 → 后处理 → 透视裁剪 → 识别 → CTC 解码。
 //
-// 与 PaddleOCR 参考实现逐参数一致：检测预处理用 DB 的 NormalizeImage + ToCHW，
-// 后处理用 DBPostProcess(box_type=quad)，识别用 6 张一组的批处理 + CTC 贪心解码。
+// 每个阶段都与 PaddleOCR 的参考实现逐参数对齐，否则识别结果会在边界样本上翻转。
 package lumen
 
 import "math"
@@ -25,8 +24,8 @@ type Inferencer interface {
 
 // Pipeline 组合检测与识别。
 //
-// 裁剪由 Crop 决定，零值（nil）表示整图识别。水印通常位于画面左下角，
-// 调用方按需传 &Crop{Upper: 0.55, Right: 0.60}，或用 CropFunc 自定义规则。
+// 裁剪由 Crop 决定，零值（nil）表示整图识别；需要只看某个区域时传
+// &Crop{Upper: 0.55, Right: 0.60}，或用 CropFunc 自定义规则。
 type Pipeline struct {
 	Det Inferencer
 	Rec Inferencer
@@ -60,17 +59,19 @@ func (p *Pipeline) Run(src *Image) (*Result, error) {
 		limitType = DefaultDetLimitType
 	}
 
-	// 1. 裁剪：规则由 Crop 决定，与 CropImage/CropFile/DrawLines 共用同一实现，
+	// 裁剪：与 CropImage/CropFile/DrawLines 共用同一实现，
 	// 保证调试导出的就是模型看到的画面。
 	crop := src.cropBy(p.Crop)
 	if crop.W <= 0 || crop.H <= 0 {
 		return &Result{}, nil
 	}
 
-	// 2. DetResizeForTest
+	// 缩放：min 模式把短边放大到 limitSide，max 模式把长边缩到 limitSide，
+	// 最后四舍五入到 32 的倍数——DB 网络的下采样步长是 32，输入尺寸不是 32 的倍数
+	// 会让概率图与原图对不齐。
 	in := crop
 	ch, cw := crop.H, crop.W
-	if ch+cw < limitSide { // image_padding
+	if ch+cw < limitSide { // 极小的图先补到至少 32×32，否则缩放后会得到 0 宽高
 		in = NewImage(maxInt(32, crop.W), maxInt(32, crop.H))
 		for y := 0; y < crop.H; y++ {
 			for x := 0; x < crop.W; x++ {
@@ -108,26 +109,27 @@ func (p *Pipeline) Run(src *Image) (*Result, error) {
 		resized = ResizeBilinear(in, rw, rh)
 	}
 
-	// 3. NormalizeImage + ToCHWImage
+	// 归一化到 ImageNet 的均值方差，并转成 NCHW 张量。
 	x := resized.ToCHW(1.0/255.0, [3]float64{0.485, 0.456, 0.406}, [3]float64{0.229, 0.224, 0.225})
 	pred, err := p.Det.Det(x, rh, rw)
 	if err != nil {
 		return nil, err
 	}
 
-	// 4. DBPostProcess + SortQuadBoxes
+	// 概率图 → 四边形：阈值化、找连通域、每个连通域取最小外接矩形，
+	// 再排成阅读顺序（先按 y，同一行内按 x）。
 	boxes := SortQuadBoxes(DetBoxes(pred, rw, rh, cw, ch))
 	if len(boxes) == 0 {
 		return &Result{}, nil
 	}
 
-	// 5. CropByPolys(det_box_type="quad")
+	// 按四边形做透视裁剪，得到每行文字的小图（正立、去倾斜）。
 	crops := make([]*Image, len(boxes))
 	for i, b := range boxes {
 		crops[i] = RotateCropImage(crop, minAreaRectQuad(b))
 	}
 
-	// 6. 分组识别（按 w/h 升序，每 6 个一组）
+	// 识别：按宽高比升序，每 6 张一批。同批内补零到同一宽度，才能拼成一个张量。
 	imgW := make([]int, len(crops))
 	imgH := make([]int, len(crops))
 	for i, c := range crops {
